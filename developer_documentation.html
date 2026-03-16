@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MP3 Streamer - Developer Documentation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="module">
+        import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+        mermaid.initialize({ startOnLoad: true, theme: 'dark' });
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+        :root {
+            --pink: #F8C8DC;
+            --bg-dark: #0a0a0a;
+            --card-bg: #111111;
+        }
+        body {
+            background-color: var(--bg-dark);
+            color: #e5e7eb;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+        .text-pink-custom { color: var(--pink); }
+        .border-pink-custom { border-color: var(--pink); }
+        .bg-pink-custom { background-color: var(--pink); }
+        
+        pre {
+            background-color: #000;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            border: 1px solid #333;
+            overflow-x: auto;
+            font-family: 'Fira Code', 'Courier New', monospace;
+            font-size: 0.875rem;
+        }
+        
+        #sidebar {
+            scrollbar-width: thin;
+            scrollbar-color: #333 transparent;
+        }
+        
+        .nav-link:hover {
+            background-color: rgba(248, 200, 220, 0.1);
+            color: var(--pink);
+        }
+        
+        .nav-link.active {
+            border-right: 4px solid var(--pink);
+            background-color: rgba(248, 200, 220, 0.05);
+            color: var(--pink);
+        }
+
+        .mermaid {
+            background: #111;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            margin: 1.5rem 0;
+            border: 1px solid #222;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+        }
+        th, td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #222;
+        }
+        th {
+            background-color: #1a1a1a;
+            color: var(--pink);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.05em;
+        }
+    </style>
+</head>
+<body class="flex flex-col md:flex-row min-h-screen">
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="w-full md:w-64 bg-black border-r border-[#222] flex-shrink-0 sticky top-0 h-screen overflow-y-auto z-10 hidden md:block">
+        <div class="p-6">
+            <div class="flex items-center gap-3 mb-8">
+                <i class="fa-solid fa-code text-pink-custom text-2xl"></i>
+                <h1 class="text-xl font-bold tracking-tighter">MP3 <span class="text-pink-custom">STRMR</span></h1>
+            </div>
+            <nav class="space-y-1">
+                <a href="#overview" class="nav-link block px-4 py-2 rounded-lg transition">Overview</a>
+                <a href="#architecture" class="nav-link block px-4 py-2 rounded-lg transition">Architecture</a>
+                <a href="#database" class="nav-link block px-4 py-2 rounded-lg transition">Database & Storage</a>
+                <a href="#api" class="nav-link block px-4 py-2 rounded-lg transition">API Reference</a>
+                <a href="#synchronization" class="nav-link block px-4 py-2 rounded-lg transition">Synchronization</a>
+                <a href="#security" class="nav-link block px-4 py-2 rounded-lg transition">Security</a>
+            </nav>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-6 md:p-12 max-w-5xl mx-auto">
+        
+        <section id="overview" class="mb-16">
+            <h2 class="text-4xl font-black mb-6 border-b border-[#222] pb-4">Project Overview</h2>
+            <p class="text-lg text-gray-400 mb-6">
+                The MP3 Streamer is a centralized audio broadcasting system designed for local network deployment. It allows a "Host" to control playback across multiple "Client" devices (speakers) in real-time, supporting scheduled chimes, playlists, and user management.
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-[#111] p-6 rounded-xl border border-[#222]">
+                    <h3 class="font-bold text-pink-custom mb-3"><i class="fa-solid fa-layer-group pr-2"></i> Core Technologies</h3>
+                    <ul class="space-y-2 text-sm text-gray-400">
+                        <li><span class="text-white">Backend:</span> PHP 8.x</li>
+                        <li><span class="text-white">Frontend:</span> HTML5, Tailwind CSS, Vanilla JS</li>
+                        <li><span class="text-white">Database:</span> SQL Server (PDO), JSON Files</li>
+                        <li><span class="text-white">Audio:</span> HTML5 Audio API (HTTP 206 Support)</li>
+                    </ul>
+                </div>
+                <div class="bg-[#111] p-6 rounded-xl border border-[#222]">
+                    <h3 class="font-bold text-pink-custom mb-3"><i class="fa-solid fa-server pr-2"></i> Key Features</h3>
+                    <ul class="space-y-2 text-sm text-gray-400">
+                        <li>Sub-200ms audio synchronization</li>
+                        <li>Scheduled chimes (Alarms)</li>
+                        <li>Biometric-based user authorization</li>
+                        <li>Remote restart & device monitoring</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section id="architecture" class="mb-16">
+            <h2 class="text-3xl font-bold mb-6 flex items-center gap-3">
+                <i class="fa-solid fa-sitemap text-pink-custom"></i> System Architecture
+            </h2>
+            <p class="text-gray-400 mb-6">
+                The system follows a <strong>Server-Authoritative Synchronization</strong> model. The Host updates a central state, and Clients poll for that state, adjusting their local playback to match the server's master clock.
+            </p>
+            <div class="mermaid">
+                graph TD
+                A[Host Dashboard] -->|POST Actions| B[api_state.php]
+                C[Client Device 1] -->|GET Poll| B
+                D[Client Device 2] -->|GET Poll| B
+                B <--> E[(state.json)]
+                B <--> F[(alarms.json)]
+                B <--> G[(playlists.json)]
+                H[stream.php] -->|Audio Stream| C
+                H -->|Audio Stream| D
+                I[(SQL Server)] <--> B
+            </div>
+        </section>
+
+        <section id="database" class="mb-16">
+            <h2 class="text-3xl font-bold mb-6">Database & Storage</h2>
+            
+            <h3 class="text-xl font-bold mb-4 text-pink-custom">SQL Server Tables</h3>
+            <p class="text-sm text-gray-400 mb-4">Located in <code>LRNPH_OJT</code> database. Managed via <code>conn/conn.php</code>.</p>
+            
+            <div class="overflow-x-auto mb-8">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Table</th>
+                            <th>Description</th>
+                            <th>Key Columns</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>mp3_authorized</code></td>
+                            <td>Authorized Host Managers</td>
+                            <td><code>BiometricsID</code>, <code>fullname</code></td>
+                        </tr>
+                        <tr>
+                            <td><code>mp3_clients</code></td>
+                            <td>Authorized Client Devices</td>
+                            <td><code>BiometricsID</code>, <code>fullname</code></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3 class="text-xl font-bold mb-4 text-pink-custom">JSON Data Structures</h3>
+            <div class="space-y-4">
+                <div class="bg-[#111] p-4 rounded-lg border border-[#222]">
+                    <p class="font-mono text-sm mb-2 text-white">state.json</p>
+                    <pre><code>{
+  "global": {
+    "track": "song.mp3",
+    "status": "playing",
+    "start_ts": 1709400000.123,
+    "volume": 1.0,
+    "queue_index": 0
+  },
+  "clients": {
+    "dev_123": { "last_seen": 1709400010, "name": "Canteen" }
+  }
+}</code></pre>
+                </div>
+            </div>
+        </section>
+
+        <section id="api" class="mb-16">
+            <h2 class="text-3xl font-bold mb-6">API Reference</h2>
+            
+            <div class="space-y-8">
+                <!-- api_state.php -->
+                <div class="border-l-4 border-pink-custom pl-6 bg-[#111]/50 py-4 rounded-r-xl">
+                    <h3 class="text-xl font-bold mb-2">api_state.php</h3>
+                    <p class="text-sm text-gray-400 mb-4">Core synchronization endpoint.</p>
+                    <div class="space-y-4">
+                        <div>
+                            <span class="bg-blue-900 border border-blue-700 text-blue-100 text-xs px-2 py-1 rounded">GET</span>
+                            <span class="text-sm font-mono ml-2">?client_id=ID&name=NAME</span>
+                            <p class="text-xs text-gray-500 mt-1">Clients poll this to get master playback state and chime triggers.</p>
+                        </div>
+                        <div>
+                            <span class="bg-green-900 border border-green-700 text-green-100 text-xs px-2 py-1 rounded">POST</span>
+                            <span class="text-sm font-mono ml-2">action=play|pause|seek|volume</span>
+                            <p class="text-xs text-gray-500 mt-1">Host sends commands to update the global state.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- stream.php -->
+                <div class="border-l-4 border-gray-600 pl-6 bg-[#111]/50 py-4 rounded-r-xl">
+                    <h3 class="text-xl font-bold mb-2">stream.php</h3>
+                    <p class="text-sm text-gray-400">Streams MP3 files supporting <code>HTTP 206 Partial Content</code> (Range Requests).</p>
+                    <p class="text-xs text-gray-500 mt-2">Critical for seeking within large tracks and reducing buffering latency.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="synchronization" class="mb-16">
+            <h2 class="text-3xl font-bold mb-6">Synchronization Logic</h2>
+            <p class="text-gray-400 mb-6">
+                Clients calculate the <strong>Expected Current Time</strong> based on the server's <code>start_ts</code> (Timestamp when playback began) and the current <code>server_time</code>.
+            </p>
+            <div class="bg-[#111] p-6 rounded-xl border border-[#222]">
+                <h4 class="text-sm font-bold text-white mb-4 uppercase tracking-widest border-b border-[#333] pb-2">Client Sync Formula</h4>
+                <div class="font-mono text-pink-custom text-center py-4 text-xl">
+                    expectedTime = (serverNow + latency) - start_ts
+                </div>
+                <ul class="text-sm space-y-3 mt-4">
+                    <li class="flex gap-3"><i class="fa-solid fa-check text-green-500 mt-1"></i> <span>If drift &lt; 150ms: Proceed normally.</span></li>
+                    <li class="flex gap-3"><i class="fa-solid fa-check text-yellow-500 mt-1"></i> <span>If drift 150ms-1s: Adjust <code>playbackRate</code> (0.95x to 1.05x).</span></li>
+                    <li class="flex gap-3"><i class="fa-solid fa-check text-red-500 mt-1"></i> <span>If drift &gt; 1s: Force <code>currentTime</code> seek.</span></li>
+                </ul>
+            </div>
+        </section>
+
+        <footer class="mt-20 pt-8 border-t border-[#222] text-center text-gray-600 text-xs">
+            <p>&copy; 2026 La Rose Noire - IT Department. Documentation generated for MP3 Streamer Project.</p>
+        </footer>
+
+    </main>
+
+    <script>
+        // Simple scroll spy logic
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.nav-link');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 150) {
+                    current = section.getAttribute('id');
+                }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href').includes(current)) {
+                    link.classList.add('active');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

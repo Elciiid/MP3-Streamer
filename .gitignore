@@ -1,0 +1,23 @@
+# Security
+conn/conn.php
+
+# Local State
+state.json
+playlists.json
+alarms.json
+
+# Media - Keep only 5 samples
+mp3/*
+!mp3/Avicii - Hey Brother - AviciiOfficialVEVO.mp3
+!mp3/Billie Eilish - bad guy (Lyrics) - 7clouds.mp3
+!mp3/Ed Sheeran - Galway Girl [Official Music Video] - Ed Sheeran.mp3
+!mp3/Eminem - Not Afraid (Official Video).mp3
+!mp3/Rick Astley - Never Gonna Give You Up (Video).mp3
+
+# Chimes
+chimes/*
+!.gitkeep
+
+# System Files
+.DS_Store
+Thumbs.db

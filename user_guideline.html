@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MP3 Streamer - User Guideline</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+        :root {
+            --pink: #F8C8DC;
+            --bg-dark: #0f172a;
+            /* Slate 900 */
+            --accent: #ec4899;
+            /* Pink 500 */
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: #f1f5f9;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .text-pink-custom {
+            color: var(--pink);
+        }
+
+        .bg-pink-custom {
+            background-color: var(--pink);
+        }
+
+        .bg-card {
+            background-color: rgba(30, 41, 59, 0.5);
+        }
+
+        .step-number {
+            width: 32px;
+            height: 32px;
+            background-color: var(--pink);
+            color: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+
+        .guide-section {
+            border-left: 2px solid rgba(248, 200, 220, 0.2);
+            padding-left: 24px;
+            margin-bottom: 48px;
+            position: relative;
+        }
+
+        .guide-section::before {
+            content: "";
+            position: absolute;
+            left: -6px;
+            top: 0;
+            width: 10px;
+            height: 10px;
+            background-color: var(--pink);
+            border-radius: 50%;
+        }
+
+        .btn-fake {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 12px;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background-color: #333;
+            color: white;
+            border: 1px solid #444;
+        }
+    </style>
+</head>
+
+<body class="p-6 md:p-16">
+
+    <div class="max-w-4xl mx-auto">
+        <header class="text-center mb-20">
+            <div class="inline-block p-4 bg-pink-custom text-black rounded-2xl mb-6 shadow-2xl">
+                <i class="fa-solid fa-music text-4xl"></i>
+            </div>
+            <h1 class="text-5xl font-black mb-4 tracking-tight">User Guideline</h1>
+            <p class="text-gray-400 text-lg">Centralized Audio Streaming & Chime Management System</p>
+        </header>
+
+        <!-- Host Section -->
+        <section class="mb-24">
+            <h2 class="text-3xl font-bold mb-10 flex items-center gap-4 text-pink-custom">
+                <i class="fa-solid fa-user-shield"></i> Host / Administrator Guide
+            </h2>
+
+            <div class="guide-section">
+                <h3 class="text-xl font-bold mb-6">1. Managing Audio Library</h3>
+                <div class="space-y-6">
+                    <div class="flex gap-4">
+                        <div class="step-number">1</div>
+                        <div>
+                            <p class="font-bold">Upload New Tracks</p>
+                            <p class="text-gray-400 text-sm">Click <span class="btn-fake"><i
+                                        class="fa-solid fa-upload"></i> Upload</span> to select MP3 files from your
+                                computer. These will be added to the server's master library.</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-4">
+                        <div class="step-number">2</div>
+                        <div>
+                            <p class="font-bold">Manage Playlists</p>
+                            <p class="text-gray-400 text-sm">Click the <i class="fa-solid fa-plus"></i> next to
+                                "Playlists" in the sidebar to create a collection. You can add existing tracks to any
+                                playlist using the <span class="btn-fake"><i class="fa-solid fa-list-check"></i> Add
+                                    Existing</span> button.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="guide-section">
+                <h3 class="text-xl font-bold mb-6">2. Configuring Chimes (Alarms)</h3>
+                <p class="text-gray-400 mb-6 italic">Chimes are scheduled audio files that interrupt global playback
+                    (e.g., lunch breaks, morning calls).</p>
+                <div class="space-y-6 text-sm text-gray-300">
+                    <ul class="list-disc list-inside space-y-2">
+                        <li>Navigate to the <strong>Chimes</strong> tab.</li>
+                        <li>Click <strong>Add Timeslot</strong>.</li>
+                        <li>Set the time, title, and select a file from the <code>chimes/</code> folder.</li>
+                        <li>The system will automatically pause music and broadcast the chime to ALL connected clients
+                            when the time matches.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="guide-section">
+                <h3 class="text-xl font-bold mb-6">3. Monitoring Devices</h3>
+                <p class="text-gray-400 mb-4">View real-time status of all active speaker nodes in the
+                    <strong>Devices</strong> tab.</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-card p-4 rounded-xl border border-white/5">
+                        <p class="text-xs text-pink-custom font-bold uppercase mb-1">Status Dot</p>
+                        <p class="text-xs text-gray-400">Green means the device is polling correctly. Gray means it has
+                            disconnected.</p>
+                    </div>
+                    <div class="bg-card p-4 rounded-xl border border-white/5">
+                        <p class="text-xs text-pink-custom font-bold uppercase mb-1">Drift Display</p>
+                        <p class="text-xs text-gray-400">Shows the latency diff between server and speaker. Ideal is
+                            near 0.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Client Section -->
+        <section class="mb-24">
+            <h2 class="text-3xl font-bold mb-10 flex items-center gap-4 text-blue-400">
+                <i class="fa-solid fa-speaker"></i> Client / Speaker Operator Guide
+            </h2>
+
+            <div class="guide-section border-blue-400/20">
+                <h3 class="text-xl font-bold mb-6">1. Setting up the Speaker</h3>
+                <div class="bg-card p-6 rounded-2xl border border-blue-400/10">
+                    <ol class="space-y-4">
+                        <li class="flex gap-4">
+                            <span class="step-number bg-blue-400">1</span>
+                            <p class="text-gray-300">Open the <code>client.php</code> URL on the target device's
+                                browser.</p>
+                        </li>
+                        <li class="flex gap-4">
+                            <span class="step-number bg-blue-400">2</span>
+                            <p class="text-gray-300">Enter a descriptive name (e.g., "Office 1") and click
+                                <strong>Connect</strong>.</p>
+                        </li>
+                        <li class="flex gap-4">
+                            <span class="step-number bg-blue-400">3</span>
+                            <p class="text-gray-300">Ensure the device remains on and the browser tab is visible or
+                                active to prevent power saving.</p>
+                        </li>
+                    </ol>
+                </div>
+                <div class="mt-6 flex items-start gap-4 p-4 bg-yellow-900/30 border border-yellow-700/50 rounded-lg">
+                    <i class="fa-solid fa-triangle-exclamation text-yellow-500 mt-1"></i>
+                    <div>
+                        <p class="text-sm font-bold text-yellow-200">Audio Unlocking</p>
+                        <p class="text-xs text-yellow-300/80">Browsers block auto-play. You MUST click "Connect" or
+                            interact with the page once to allow audio to start streaming.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Troubleshooting -->
+        <section class="mb-24">
+            <h2 class="text-3xl font-bold mb-10 flex items-center gap-4 text-red-400">
+                <i class="fa-solid fa-circle-question"></i> Troubleshooting
+            </h2>
+            <div class="space-y-4">
+                <div class="bg-card p-5 rounded-xl border border-white/5">
+                    <p class="font-bold text-white mb-1">Speaker is out of sync?</p>
+                    <p class="text-sm text-gray-400">Check the network latency. The system will automatically attempt to
+                        catch up. If drift persists > 5s, refresh the client page.</p>
+                </div>
+                <div class="bg-card p-5 rounded-xl border border-white/5">
+                    <p class="font-bold text-white mb-1">Music stops playing automatically?</p>
+                    <p class="text-sm text-gray-400">This often happens if the device enters "Sleep" mode. Disable
+                        screen lock or use the "No-Sleep" feature built into the client app.</p>
+                </div>
+                <div class="bg-card p-5 rounded-xl border border-white/5">
+                    <p class="font-bold text-white mb-1">Unable to add Users/Clients?</p>
+                    <p class="text-sm text-gray-400">Ensure the BiometricsID exists in the <code>lrn_master_list</code>
+                        database table.</p>
+                </div>
+            </div>
+        </section>
+
+        <footer class="mt-32 pb-12 text-center text-gray-500 text-sm">
+            <p>End of Guideline. For technical issues, contact the system administrator.</p>
+        </footer>
+    </div>
+
+</body>
+
+</html>
