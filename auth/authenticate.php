@@ -35,7 +35,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 lu.password, 
                 lu.role, 
                 lu.empcode, 
-                ml.department,
+                ml.\"Department\" as department,
                 CONCAT(ml.\"FirstName\", ' ', ml.\"LastName\") as fullname 
                 FROM mp3_users lu 
                 LEFT JOIN mp3_master_list ml 
