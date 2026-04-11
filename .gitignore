@@ -1,5 +1,6 @@
 # Security
 conn/conn.php
+.env
 
 # Local State
 state.json

@@ -2,16 +2,16 @@
 // manage_users.php
 // Authorized Users Management Page
 
-session_start();
+require_once __DIR__ . '/connection/database.php';
 
 if (!isset($_SESSION['username'])) {
-    header('Location: login.php');
+    header('Location: /login.php');
     exit();
 }
 
 // Only IT department can access this page
 if ($_SESSION['department'] !== 'Information Technology Department - LRN') {
-    header('Location: host.php');
+    header('Location: /host.php');
     exit();
 }
 ?>

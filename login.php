@@ -136,7 +136,7 @@
                 </div>
 
                 <!-- Login Form -->
-                <form action="auth/authenticate.php" method="POST" class="space-y-6">
+                <form action="/auth/authenticate.php" method="POST" class="space-y-6">
                     <!-- Username Field -->
                     <div class="space-y-2 animate-slide-up" style="animation-delay: 0.3s;">
                         <label class="block text-sm font-semibold text-slate-400 flex items-center gap-2">

@@ -1,7 +1,7 @@
-<?php
-session_start();
+require_once __DIR__ . '/connection/database.php';
+
 if (!isset($_SESSION['client_logged_in']) || $_SESSION['client_logged_in'] !== true) {
-    header("Location: client_login.php");
+    header("Location: /client_login.php");
     exit();
 }
 ?>

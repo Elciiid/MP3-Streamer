@@ -1,18 +1,24 @@
 <?php
-// api_playlists.php
-$playlistFile = __DIR__ . '/playlists.json';
+/**
+ * api_playlists.php
+ * Migrated to PostgreSQL (mp3_playlists table)
+ */
 
 header('Content-Type: application/json');
-
-function getPlaylists($file) {
-    if (!file_exists($file)) return [];
-    $json = file_get_contents($file);
-    return json_decode($json, true) ?? [];
-}
+require_once __DIR__ . '/connection/database.php';
 
 // GET: Fetch all playlists
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-    echo json_encode(getPlaylists($playlistFile));
+    try {
+        $stmt = $conn->query("SELECT name, songs FROM mp3_playlists ORDER BY name ASC");
+        $playlists = [];
+        while ($row = $stmt->fetch()) {
+            $playlists[$row['name']] = json_decode($row['songs'], true);
+        }
+        echo json_encode($playlists);
+    } catch (PDOException $e) {
+        echo json_encode(['error' => $e->getMessage()]);
+    }
     exit;
 }
 
@@ -20,57 +26,64 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $data = json_decode(file_get_contents('php://input'), true);
     $action = $data['action'] ?? '';
-    $current = getPlaylists($playlistFile);
 
-    // Create or Overwrite Playlist
-    if ($action === 'save') {
-        $name = $data['name'];
-        $songs = $data['songs']; // Array of filenames
-        if ($name && !empty($songs)) {
-            $current[$name] = $songs;
-            file_put_contents($playlistFile, json_encode($current, JSON_PRETTY_PRINT));
-            echo json_encode(['ok' => true]);
-        }
-    } 
-    // Add existing tracks to a playlist
-    elseif ($action === 'add_tracks') {
-        $name = $data['name'] ?? '';
-        $songsToAdd = $data['songs'] ?? [];
-        
-        if (isset($current[$name]) && is_array($songsToAdd)) {
-            $existing = $current[$name];
-            // Merge and unique
-            $merged = array_unique(array_merge($existing, $songsToAdd));
-            sort($merged); // Keep tidy
-            $current[$name] = array_values($merged);
+    try {
+        if ($action === 'save') {
+            $name = $data['name'] ?? '';
+            $songs = $data['songs'] ?? [];
+            if ($name && !empty($songs)) {
+                $stmt = $conn->prepare("INSERT INTO mp3_playlists (name, songs) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET songs = EXCLUDED.songs");
+                $stmt->execute([$name, json_encode($songs)]);
+                echo json_encode(['ok' => true]);
+            }
+        } 
+        elseif ($action === 'add_tracks') {
+            $name = $data['name'] ?? '';
+            $songsToAdd = $data['songs'] ?? [];
             
-            file_put_contents($playlistFile, json_encode($current, JSON_PRETTY_PRINT));
-            echo json_encode(['ok' => true]);
-        } else {
-            echo json_encode(['ok' => false, 'error' => 'Playlist not found']);
+            $stmt = $conn->prepare("SELECT songs FROM mp3_playlists WHERE name = ?");
+            $stmt->execute([$name]);
+            $row = $stmt->fetch();
+            
+            if ($row) {
+                $existing = json_decode($row['songs'], true);
+                $merged = array_values(array_unique(array_merge($existing, $songsToAdd)));
+                sort($merged);
+                
+                $stmt = $conn->prepare("UPDATE mp3_playlists SET songs = ? WHERE name = ?");
+                $stmt->execute([json_encode($merged), $name]);
+                echo json_encode(['ok' => true]);
+            } else {
+                throw new Exception("Playlist not found");
+            }
         }
-    }
-    // Remove single track from playlist (Link deletion only)
-    elseif ($action === 'remove_track') {
-        $name = $data['name'] ?? '';
-        $track = $data['track'] ?? '';
-        
-        if (isset($current[$name])) {
-            $current[$name] = array_values(array_filter($current[$name], fn($t) => $t !== $track));
-            file_put_contents($playlistFile, json_encode($current, JSON_PRETTY_PRINT));
-            echo json_encode(['ok' => true]);
-        } else {
-             echo json_encode(['ok' => false, 'error' => 'Playlist not found']);
+        elseif ($action === 'remove_track') {
+            $name = $data['name'] ?? '';
+            $track = $data['track'] ?? '';
+            
+            $stmt = $conn->prepare("SELECT songs FROM mp3_playlists WHERE name = ?");
+            $stmt->execute([$name]);
+            $row = $stmt->fetch();
+            
+            if ($row) {
+                $songs = json_decode($row['songs'], true);
+                $songs = array_values(array_filter($songs, fn($t) => $t !== $track));
+                
+                $stmt = $conn->prepare("UPDATE mp3_playlists SET songs = ? WHERE name = ?");
+                $stmt->execute([json_encode($songs), $name]);
+                echo json_encode(['ok' => true]);
+            } else {
+                throw new Exception("Playlist not found");
+            }
         }
-    }
-    // Delete entire playlist
-    elseif ($action === 'delete') {
-        $name = $data['name'];
-        if (isset($current[$name])) {
-            unset($current[$name]);
-            file_put_contents($playlistFile, json_encode($current, JSON_PRETTY_PRINT));
+        elseif ($action === 'delete') {
+            $name = $data['name'] ?? '';
+            $stmt = $conn->prepare("DELETE FROM mp3_playlists WHERE name = ?");
+            $stmt->execute([$name]);
             echo json_encode(['ok' => true]);
         }
+    } catch (Exception $e) {
+        echo json_encode(['ok' => false, 'error' => $e->getMessage()]);
     }
     exit;
 }

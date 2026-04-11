@@ -1,72 +1,17 @@
 <?php
-// kyle updated 
-// api_alarms.php
+/**
+ * api_alarms.php
+ * Migrated to PostgreSQL (mp3_alarms table)
+ */
 
-// --- CRITICAL FIX: Suppress PHP Errors ---
 error_reporting(0);
 ini_set('display_errors', 0);
-// -----------------------------------------
 
 header('Content-Type: application/json');
 
-$alarmsFile = __DIR__ . '/alarms.json';
-$chimesDir  = __DIR__ . '/chimes';
+require_once __DIR__ . '/connection/database.php';
 
-// Helper: Open file with Exclusive Lock (prevents overwriting/race conditions)
-function withAlarmsLock($file, callable $callback) {
-    $fp = fopen($file, 'c+'); // Open for reading and writing
-    if (!$fp) {
-        // Fallback if file cannot be opened
-        return $callback(['slots' => [], 'last_event' => null]);
-    }
-
-    $result = null;
-
-    // Try to get lock
-    $attempts = 0;
-    $maxAttempts = 5;
-    $gotLock = false;
-
-    do {
-        if (flock($fp, LOCK_EX | LOCK_NB)) {
-            $gotLock = true;
-            break;
-        }
-        $attempts++;
-        usleep(mt_rand(10000, 50000));
-    } while ($attempts < $maxAttempts);
-
-    if ($gotLock) {
-        clearstatcache(true, $file);
-        $content = stream_get_contents($fp);
-        $data = json_decode($content, true);
-
-        // Ensure valid structure
-        if (!is_array($data)) {
-            $data = ['slots' => [], 'last_event' => null];
-        }
-        if (!isset($data['slots'])) $data['slots'] = [];
-        if (!array_key_exists('last_event', $data)) $data['last_event'] = null;
-
-        // Run the logic
-        $newData = $callback($data);
-
-        // Save back to file
-        if ($newData !== null) {
-            ftruncate($fp, 0);      // Clear file
-            rewind($fp);            // Go to start
-            fwrite($fp, json_encode($newData, JSON_PRETTY_PRINT));
-            fflush($fp);
-        }
-        
-        $result = $newData;
-        flock($fp, LOCK_UN); // Release lock
-    }
-    
-    fclose($fp);
-    return $result;
-}
-
+// Helper for allowed files
 function isAllowedChime($filename) {
     if (!$filename) return false;
     if (strpos($filename, '..') !== false) return false;
@@ -74,18 +19,19 @@ function isAllowedChime($filename) {
     return in_array($ext, ['mp3','wav','ogg','m4a'], true);
 }
 
-function chimeExists($chimesDir, $filename) {
-    $path = realpath($chimesDir . DIRECTORY_SEPARATOR . $filename);
-    $realBase = realpath($chimesDir);
-    return ($path && $realBase && strpos($path, $realBase) === 0 && file_exists($path));
-}
-
-// --- HANDLE REQUESTS ---
-
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-    // Read-only access doesn't strictly need a write lock, but consistency helps
-    $data = withAlarmsLock($alarmsFile, function($d) { return $d; });
-    echo json_encode($data);
+    try {
+        $stmt = $conn->query("SELECT * FROM mp3_alarms ORDER BY time ASC");
+        $slots = $stmt->fetchAll();
+        
+        $stmt = $conn->query("SELECT data->'last_event' as last_event FROM mp3_state WHERE key = 'alarms'");
+        $row = $stmt->fetch();
+        $lastEvent = json_decode($row['last_event'] ?? 'null', true);
+        
+        echo json_encode(['slots' => $slots, 'last_event' => $lastEvent]);
+    } catch (PDOException $e) {
+        echo json_encode(['slots' => [], 'last_event' => null, 'error' => $e->getMessage()]);
+    }
     exit;
 }
 
@@ -94,75 +40,53 @@ $body = json_decode(file_get_contents('php://input'), true);
 if (!is_array($body)) $body = [];
 $action = $body['action'] ?? '';
 
-// WRAP ALL WRITE ACTIONS IN THE LOCK
-$finalData = withAlarmsLock($alarmsFile, function($alarms) use ($action, $body, $chimesDir) {
-    
+try {
     if ($action === 'create') {
         $time  = trim((string)($body['time'] ?? ''));
         $title = trim((string)($body['title'] ?? ''));
         $file  = trim((string)($body['file'] ?? ''));
 
-        if (!preg_match('/^\d{2}:\d{2}$/', $time)) return $alarms; // Invalid time
-        if ($title === '' || !$file) return $alarms; // Invalid data
-        if (!isAllowedChime($file)) return $alarms;
-        if (!chimeExists($chimesDir, $file)) return $alarms;
+        if (!preg_match('/^\d{2}:\d{2}$/', $time)) throw new Exception("Invalid time");
+        if ($title === '' || !$file) throw new Exception("Invalid data");
+        if (!isAllowedChime($file)) throw new Exception("Disallowed file type");
 
-        // Generate ID
-        $newId = uniqid('slot_');
-
-        $alarms['slots'][] = [
-            'id' => $newId,
-            'time' => $time,
-            'title' => $title,
-            'file' => $file,
-            'enabled' => true,
-            'last_fired' => null
-        ];
-        return $alarms;
+        $stmt = $conn->prepare("INSERT INTO mp3_alarms (id, time, title, file, enabled) VALUES (?, ?, ?, ?, true)");
+        $stmt->execute(['slot_' . uniqid(), $time, $title, $file]);
+        echo json_encode(['ok' => true]);
     }
-
-    if ($action === 'delete') {
+    elseif ($action === 'delete') {
         $id = (string)($body['id'] ?? '');
-        $alarms['slots'] = array_values(array_filter($alarms['slots'], fn($s) => ($s['id'] ?? '') !== $id));
-        return $alarms;
+        $stmt = $conn->prepare("DELETE FROM mp3_alarms WHERE id = ?");
+        $stmt->execute([$id]);
+        echo json_encode(['ok' => true]);
     }
-
-    if ($action === 'toggle') {
+    elseif ($action === 'toggle') {
         $id = (string)($body['id'] ?? '');
-        foreach ($alarms['slots'] as &$s) {
-            if (($s['id'] ?? '') === $id) {
-                $s['enabled'] = empty($s['enabled']); // Toggle boolean
-                break;
-            }
-        }
-        return $alarms;
+        $stmt = $conn->prepare("UPDATE mp3_alarms SET enabled = NOT enabled WHERE id = ?");
+        $stmt->execute([$id]);
+        echo json_encode(['ok' => true]);
     }
-
-    if ($action === 'fire') {
+    elseif ($action === 'fire') {
         $id = (string)($body['id'] ?? '');
-        $slot = null;
-        foreach ($alarms['slots'] as $s) {
-            if (($s['id'] ?? '') === $id) { $slot = $s; break; }
-        }
+        $stmt = $conn->prepare("SELECT * FROM mp3_alarms WHERE id = ?");
+        $stmt->execute([$id]);
+        $slot = $stmt->fetch();
         
         if ($slot) {
-            $alarms['last_event'] = [
-                'id' => uniqid('evt_'),
+            $event = [
+                'id' => 'evt_' . uniqid(),
                 'slot_id' => $slot['id'],
                 'title' => $slot['title'],
                 'file' => $slot['file'],
                 'fired_at' => time()
             ];
+            
+            $stmt = $conn->prepare("UPDATE mp3_state SET data = jsonb_set(data, '{last_event}', ?::jsonb) WHERE key = 'alarms'");
+            $stmt->execute([json_encode($event)]);
         }
-        return $alarms;
+        echo json_encode(['ok' => true]);
     }
-
-    return $alarms; // No change
-});
-
-if ($finalData) {
-    echo json_encode(['ok' => true, 'alarms' => $finalData]);
-} else {
-    echo json_encode(['ok' => false, 'error' => 'Operation failed']);
+} catch (Exception $e) {
+    echo json_encode(['ok' => false, 'error' => $e->getMessage()]);
 }
 ?>

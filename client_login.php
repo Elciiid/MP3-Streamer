@@ -68,7 +68,7 @@
 
         <!-- Login Form -->
         <div class="p-8 pt-6">
-            <form action="auth/authenticate_client.php" method="POST" class="space-y-6">
+            <form action="/auth/authenticate_client.php" method="POST" class="space-y-6">
                 <!-- Username Field -->
                 <div class="space-y-2">
                     <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">
